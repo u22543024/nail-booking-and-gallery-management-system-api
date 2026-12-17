@@ -142,3 +142,5 @@ C:\Users\info\source\repos\NailBookingAndGalleryManagementSystemAPI\NailBookingA
 C:\Users\info\source\repos\NailBookingAndGalleryManagementSystemAPI\NailBookingAndGalleryManagementSystemAPI\bin\Debug\net8.0\MailKit.dll
 C:\Users\info\source\repos\NailBookingAndGalleryManagementSystemAPI\NailBookingAndGalleryManagementSystemAPI\bin\Debug\net8.0\MimeKit.Core.dll
 C:\Users\info\source\repos\NailBookingAndGalleryManagementSystemAPI\NailBookingAndGalleryManagementSystemAPI\bin\Debug\net8.0\System.Formats.Asn1.dll
+C:\Users\info\source\repos\NailBookingAndGalleryManagementSystemAPI\NailBookingAndGalleryManagementSystemAPI\bin\Debug\net8.0\NailBookingAndGalleryManagementSystemAPI.staticwebassets.runtime.json
+C:\Users\info\source\repos\NailBookingAndGalleryManagementSystemAPI\NailBookingAndGalleryManagementSystemAPI\obj\Debug\net8.0\NailBookingAndGalleryManagementSystemAPI.sourcelink.json
