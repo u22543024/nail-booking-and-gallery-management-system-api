@@ -145,17 +145,29 @@ namespace NailBookingAndGalleryManagementSystemAPI.Services
                     await _customerRepository.UpdateAsync(customer);
                 }
             }
+
             else
             {
-                // Guest booking: no registered account is required.
-                customer = await _customerRepository.GetByEmailAsync(request.Email.Trim());
+                // Guest booking: check whether the email belongs to a registered user.
+                var email = request.Email.Trim().ToLowerInvariant();
+
+                var existingUser = await _userRepository.GetByEmailAsync(email);
+
+                if (existingUser != null)
+                {
+                    throw new InvalidOperationException(
+                        "An account already exists with this email address. Please log in before booking.");
+                }
+
+                // No registered account exists. Continue with guest booking.
+                customer = await _customerRepository.GetByEmailAsync(email);
 
                 if (customer == null)
                 {
                     customer = new Customer
                     {
                         FullName = request.FullName.Trim(),
-                        Email = request.Email.Trim(),
+                        Email = email,
                         Phone = request.Phone.Trim(),
                         CreatedDate = DateTime.UtcNow,
                         CreatedBy = "Guest Booking"
@@ -169,7 +181,7 @@ namespace NailBookingAndGalleryManagementSystemAPI.Services
                     if (customer.UserID.HasValue)
                     {
                         throw new InvalidOperationException(
-                            "This email address belongs to a registered customer. Please log in to book.");
+                            "This customer record is linked to an account. Please log in to book.");
                     }
 
                     customer.FullName = request.FullName.Trim();
@@ -180,7 +192,6 @@ namespace NailBookingAndGalleryManagementSystemAPI.Services
                     await _customerRepository.UpdateAsync(customer);
                 }
             }
-
             var appointment = new Appointment
             {
                 CustomerID = customer.CustomerID,
