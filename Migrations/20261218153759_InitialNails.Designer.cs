@@ -12,7 +12,7 @@ using NailBookingAndGalleryManagementSystemAPI.Data;
 namespace NailBookingAndGalleryManagementSystemAPI.Migrations
 {
     [DbContext(typeof(NailDbContext))]
-    [Migration("20261215153920_InitialNails")]
+    [Migration("20261218153759_InitialNails")]
     partial class InitialNails
     {
         /// <inheritdoc />
@@ -304,6 +304,41 @@ namespace NailBookingAndGalleryManagementSystemAPI.Migrations
                     b.ToTable("Gallery", "Data");
                 });
 
+            modelBuilder.Entity("NailBookingAndGalleryManagementSystemAPI.Models.PasswordResetToken", b =>
+                {
+                    b.Property<int>("TokenID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TokenID"));
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiryDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsUsed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("UserID")
+                        .HasColumnType("int");
+
+                    b.HasKey("TokenID");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UserID");
+
+                    b.ToTable("PasswordResetToken", "Data");
+                });
+
             modelBuilder.Entity("NailBookingAndGalleryManagementSystemAPI.Models.Role", b =>
                 {
                     b.Property<int>("RoleID")
@@ -474,6 +509,15 @@ namespace NailBookingAndGalleryManagementSystemAPI.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("NailBookingAndGalleryManagementSystemAPI.Models.PasswordResetToken", b =>
+                {
+                    b.HasOne("NailBookingAndGalleryManagementSystemAPI.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("NailBookingAndGalleryManagementSystemAPI.Models.Service", b =>

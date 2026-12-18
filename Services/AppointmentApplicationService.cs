@@ -189,6 +189,8 @@ namespace NailBookingAndGalleryManagementSystemAPI.Services
                 EndTime = endTime,
                 Status = "Confirmed",
                 Notes = request.Notes,
+                CreatedDate = DateTime.Now,
+                CreatedBy = customer.FullName,
 
                 AppointmentServices = selectedServices.Select(service =>
                     new Models.AppointmentService

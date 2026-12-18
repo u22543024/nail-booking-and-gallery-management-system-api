@@ -84,5 +84,51 @@ namespace NailBookingAndGalleryManagementSystemAPI.Controllers
                 });
             }
         }
+        // POST: api/Auth/forgot-password
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword(ForgotPasswordDTO request)
+        {
+            try
+            {
+                await _authService.ForgotPasswordAsync(request);
+
+                return Ok(new
+                {
+                    message = "If an account exists with that email address, a password reset link has been sent."
+                });
+            }
+            catch (Exception ex)
+            {
+                // Log the actual error on the server.
+                Console.WriteLine($"Password reset email error: {ex.Message}");
+
+                return StatusCode(500, new
+                {
+                    message = "Unable to process your request right now. Please try again later."
+                });
+            }
+        }
+
+        // POST: api/Auth/reset-password
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword(ResetPasswordDTO request)
+        {
+            try
+            {
+                await _authService.ResetPasswordAsync(request);
+
+                return Ok(new
+                {
+                    message = "Your password has been reset successfully. You can now log in."
+                });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new
+                {
+                    message = ex.Message
+                });
+            }
+        }
     }
 }

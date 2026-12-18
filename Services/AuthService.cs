@@ -1,10 +1,13 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using NailBookingAndGalleryManagementSystemAPI.Data;
 using NailBookingAndGalleryManagementSystemAPI.DTO;
 using NailBookingAndGalleryManagementSystemAPI.Models;
 using NailBookingAndGalleryManagementSystemAPI.Repositories;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace NailBookingAndGalleryManagementSystemAPI.Services
@@ -14,15 +17,21 @@ namespace NailBookingAndGalleryManagementSystemAPI.Services
         private readonly IUserRepository _userRepository;
         private readonly IPasswordHasher<User> _passwordHasher;
         private readonly IConfiguration _configuration;
+        private readonly NailDbContext _context;
+        private readonly IEmailService _emailService;
 
         public AuthService(
             IUserRepository userRepository,
             IPasswordHasher<User> passwordHasher,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            NailDbContext context,
+            IEmailService emailService)
         {
             _userRepository = userRepository;
             _passwordHasher = passwordHasher;
             _configuration = configuration;
+            _context = context;
+            _emailService = emailService;
         }
 
         public async Task<AuthResponseDTO> RegisterAsync(RegisterDTO request)
@@ -119,7 +128,115 @@ namespace NailBookingAndGalleryManagementSystemAPI.Services
                 Token = GenerateJwtToken(user, roleName)
             };
         }
+        public async Task ForgotPasswordAsync(ForgotPasswordDTO request)
+        {
+            string email = request.Email.Trim().ToLowerInvariant();
 
+            var user = await _userRepository.GetByEmailAsync(email);
+
+            // Always return the same response, whether the email exists or not.
+            if (user == null || !user.IsActive)
+                return;
+
+            // Invalidate previous unused reset tokens.
+            var previousTokens = await _context.PasswordResetToken
+                .Where(x => x.UserID == user.UserID && !x.IsUsed)
+                .ToListAsync();
+
+            foreach (var oldToken in previousTokens)
+            {
+                oldToken.IsUsed = true;
+            }
+
+            // Generate a cryptographically secure token.
+            string token = Convert.ToBase64String(
+                RandomNumberGenerator.GetBytes(32))
+                .Replace("+", "-")
+                .Replace("/", "_")
+                .Replace("=", "");
+
+            // Store only the SHA-256 hash.
+            string tokenHash = Convert.ToHexString(
+                SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+
+            var resetToken = new PasswordResetToken
+            {
+                UserID = user.UserID,
+                TokenHash = tokenHash,
+                CreatedDate = DateTime.UtcNow,
+                ExpiryDate = DateTime.UtcNow.AddMinutes(30),
+                IsUsed = false
+            };
+
+            await _context.PasswordResetToken.AddAsync(resetToken);
+            await _context.SaveChangesAsync();
+
+            string? frontendUrl = _configuration["AppSettings:FrontendUrl"];
+
+            if (string.IsNullOrWhiteSpace(frontendUrl))
+            {
+                throw new InvalidOperationException(
+                    "Frontend URL configuration is missing.");
+            }
+
+            string resetLink =
+                $"{frontendUrl.TrimEnd('/')}/reset-password?token={Uri.EscapeDataString(token)}";
+
+            await _emailService.SendPasswordResetEmailAsync(
+                user.Email,
+                user.FullName,
+                resetLink);
+        }
+        public async Task ResetPasswordAsync(ResetPasswordDTO request)
+        {
+            string tokenHash = Convert.ToHexString(
+                SHA256.HashData(
+                    Encoding.UTF8.GetBytes(request.Token)));
+
+            var resetToken = await _context.PasswordResetToken
+                .FirstOrDefaultAsync(x =>
+                    x.TokenHash == tokenHash &&
+                    !x.IsUsed &&
+                    x.ExpiryDate > DateTime.UtcNow);
+
+            if (resetToken == null)
+            {
+                throw new InvalidOperationException(
+                    "This password reset link is invalid or has expired.");
+            }
+
+            var user = await _context.User
+                .FirstOrDefaultAsync(x => x.UserID == resetToken.UserID);
+
+            if (user == null || !user.IsActive)
+            {
+                throw new InvalidOperationException(
+                    "Unable to reset this account's password.");
+            }
+
+            user.PasswordHash = _passwordHasher.HashPassword(
+                user,
+                request.NewPassword);
+
+            // Mark the token as used.
+            resetToken.IsUsed = true;
+
+            // Invalidate any other outstanding reset tokens for this user.
+            var otherTokens = await _context.PasswordResetToken
+                .Where(x => x.UserID == user.UserID &&
+                            x.TokenID != resetToken.TokenID &&
+                            !x.IsUsed)
+                .ToListAsync();
+
+            foreach (var otherToken in otherTokens)
+            {
+                otherToken.IsUsed = true;
+            }
+
+            user.ModifiedDate = DateTime.UtcNow;
+
+            await _context.SaveChangesAsync();
+        }
         private string GenerateJwtToken(User user, string roleName)
         {
             var jwtSettings = _configuration.GetSection("Jwt");

@@ -203,6 +203,31 @@ namespace NailBookingAndGalleryManagementSystemAPI.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "PasswordResetToken",
+                schema: "Data",
+                columns: table => new
+                {
+                    TokenID = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    UserID = table.Column<int>(type: "int", nullable: false),
+                    TokenHash = table.Column<string>(type: "nvarchar(64)", maxLength: 64, nullable: false),
+                    ExpiryDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    IsUsed = table.Column<bool>(type: "bit", nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PasswordResetToken", x => x.TokenID);
+                    table.ForeignKey(
+                        name: "FK_PasswordResetToken_User_UserID",
+                        column: x => x.UserID,
+                        principalSchema: "Data",
+                        principalTable: "User",
+                        principalColumn: "UserID",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Appointment",
                 schema: "Data",
                 columns: table => new
@@ -309,6 +334,19 @@ namespace NailBookingAndGalleryManagementSystemAPI.Migrations
                 filter: "[UserID] IS NOT NULL");
 
             migrationBuilder.CreateIndex(
+                name: "IX_PasswordResetToken_TokenHash",
+                schema: "Data",
+                table: "PasswordResetToken",
+                column: "TokenHash",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PasswordResetToken_UserID",
+                schema: "Data",
+                table: "PasswordResetToken",
+                column: "UserID");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Role_RoleName",
                 schema: "Lookup",
                 table: "Role",
@@ -352,6 +390,10 @@ namespace NailBookingAndGalleryManagementSystemAPI.Migrations
 
             migrationBuilder.DropTable(
                 name: "Gallery",
+                schema: "Data");
+
+            migrationBuilder.DropTable(
+                name: "PasswordResetToken",
                 schema: "Data");
 
             migrationBuilder.DropTable(

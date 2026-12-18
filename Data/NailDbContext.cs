@@ -18,7 +18,8 @@ namespace NailBookingAndGalleryManagementSystemAPI.Data
         public DbSet<Role> Role { get; set; }
         public DbSet<AuditLog> AuditLog { get; set; }
         public DbSet<Gallery> Gallery { get; set; }
-        public DbSet<Category> Category { get; set; } 
+        public DbSet<Category> Category { get; set; }
+        public DbSet<PasswordResetToken> PasswordResetToken { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -89,6 +90,14 @@ namespace NailBookingAndGalleryManagementSystemAPI.Data
             modelBuilder.Entity<Gallery>().HasKey(x => x.GalleryID);
             // Category
             modelBuilder.Entity<Category>().HasKey(x => x.CategoryID);
+            // Password Reset Token configuration
+            modelBuilder.Entity<PasswordResetToken>(entity => entity.HasKey(x => x.TokenID));
+
+            modelBuilder.Entity<PasswordResetToken>(entity => entity.Property(x => x.TokenHash).IsRequired().HasMaxLength(64));
+
+            modelBuilder.Entity<PasswordResetToken>(entity => entity.HasIndex(x => x.TokenHash).IsUnique());
+
+            modelBuilder.Entity<PasswordResetToken>(entity => entity.HasOne<User>().WithMany().HasForeignKey(x => x.UserID).OnDelete(DeleteBehavior.Cascade));
         }
 
     }  

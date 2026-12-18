@@ -241,6 +241,104 @@ namespace NailBookingAndGalleryManagementSystemAPI.Services
 
             await smtp.DisconnectAsync(true);
         }
+        public async Task SendPasswordResetEmailAsync(string customerEmail,string customerName,string resetLink)
+        {
+            var settings = _configuration.GetSection("EmailSettings");
+
+            string smtpServer = GetRequiredSetting(settings, "SmtpServer");
+            string senderName = GetRequiredSetting(settings, "SenderName");
+            string senderEmail = GetRequiredSetting(settings, "SenderEmail");
+            string username = GetRequiredSetting(settings, "Username");
+            string password = GetRequiredSetting(settings, "Password");
+
+            if (!int.TryParse(settings["Port"], out int port))
+            {
+                throw new InvalidOperationException(
+                    "Email SMTP Port is missing or invalid.");
+            }
+
+            string safeName = System.Net.WebUtility.HtmlEncode(customerName);
+            string safeLink = System.Net.WebUtility.HtmlEncode(resetLink);
+
+            var emailMessage = new MimeMessage();
+
+            emailMessage.From.Add(
+                new MailboxAddress(senderName, senderEmail));
+
+            emailMessage.To.Add(
+                MailboxAddress.Parse(customerEmail));
+
+            emailMessage.Subject = "Reset Your Password - Nails By Lani";
+
+            var bodyBuilder = new BodyBuilder
+            {
+                HtmlBody = $@"
+                    <div style='font-family:Arial,sans-serif;
+                                background-color:#fdf8fa;padding:30px;'>
+
+                        <div style='max-width:600px;margin:auto;
+                                    background:white;border-radius:12px;
+                                    overflow:hidden;'>
+
+                            <div style='background-color:#bd788b;
+                                        color:white;padding:25px;text-align:center;'>
+                                <h1 style='font-family:Georgia,serif;'>
+                                    Nails By Lani
+                                </h1>
+                            </div>
+
+                            <div style='padding:30px;color:#473238;'>
+                                <h2>Password Reset Request</h2>
+
+                                <p>Hello {safeName},</p>
+
+                                <p>
+                                    We received a request to reset your
+                                    Nails By Lani account password.
+                                </p>
+
+                                <p>
+                                    Click the button below to create a new password.
+                                    This link will expire in 30 minutes.
+                                </p>
+
+                                <div style='text-align:center;margin:30px 0;'>
+                                    <a href='{safeLink}'
+                                       style='background-color:#bd788b;
+                                              color:white;padding:14px 25px;
+                                              text-decoration:none;
+                                              border-radius:6px;display:inline-block;'>
+                                        Reset Password
+                                    </a>
+                                </div>
+
+                                <p>
+                                    If you did not request a password reset,
+                                    you can safely ignore this email.
+                                </p>
+
+                                <p>
+                                    Kind regards,<br/>
+                                    <strong>Nails By Lani</strong>
+                                </p>
+                            </div>
+                        </div>
+                    </div>"
+                        };
+
+            emailMessage.Body = bodyBuilder.ToMessageBody();
+
+            using var smtp = new SmtpClient();
+
+            await smtp.ConnectAsync(
+                smtpServer, port, SecureSocketOptions.StartTls);
+
+            await smtp.AuthenticateAsync(username, password);
+
+            await smtp.SendAsync(emailMessage);
+
+            await smtp.DisconnectAsync(true);
+        }
 
         private static string GetRequiredSetting(IConfigurationSection settings,string key)
         {
